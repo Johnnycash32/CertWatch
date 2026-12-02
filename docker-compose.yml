@@ -1,0 +1,138 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: certwatch
+      POSTGRES_PASSWORD: certwatch
+      POSTGRES_DB: certwatch
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U certwatch"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: CertWatch
+    ports:
+      - "8000:8000"
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      DATABASE_URL: postgresql://certwatch:certwatch@db:5432/certwatch
+      ALEMBIC_DATABASE_URL: postgresql://certwatch:certwatch@db:5432/certwatch
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-me-to-a-long-random-string-in-production
+      APP_ENV: development
+      APP_URL: http://localhost:8000
+      FREE_MONTHLY_REQUESTS: 1000
+      FREE_RATE_LIMIT_PER_MINUTE: 5
+      # SMTP (configure for production)
+      # SMTP_HOST: smtp.example.com
+      # SMTP_PORT: 587
+      # SMTP_USER: noreply@example.com
+      # SMTP_PASSWORD: your-smtp-password
+      # SMTP_FROM: noreply@certwatch.local
+      # SMTP_USE_TLS: "true"
+      # Paystack (configure for production)
+      # PAYSTACK_SECRET_KEY: sk_test_your_paystack_secret
+      # PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
+      # Operator token for internal endpoints
+      OPERATOR_TOKEN: change-me-to-secure-random-string
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    build: .
+    container_name: CertWatch-Scheduler
+    command: python -m app.workers.scheduler
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      DATABASE_URL: postgresql://certwatch:certwatch@db:5432/certwatch
+      ALEMBIC_DATABASE_URL: postgresql://certwatch:certwatch@db:5432/certwatch
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-me-to-a-long-random-string-in-production
+      APP_ENV: development
+      APP_URL: http://localhost:8000
+      FREE_MONTHLY_REQUESTS: 1000
+      FREE_RATE_LIMIT_PER_MINUTE: 5
+      # SMTP (configure for production)
+      # SMTP_HOST: smtp.example.com
+      # SMTP_PORT: 587
+      # SMTP_USER: noreply@example.com
+      # SMTP_PASSWORD: your-smtp-password
+      # SMTP_FROM: noreply@certwatch.local
+      # SMTP_USE_TLS: "true"
+      # Paystack (configure for production)
+      # PAYSTACK_SECRET_KEY: sk_test_your_paystack_secret
+      # PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
+      # Operator token for internal endpoints
+      OPERATOR_TOKEN: change-me-to-secure-random-string
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  celery:
+    build: .
+    container_name: CertWatch-Celery
+    command: celery -A app.workers.celery_app worker --loglevel=info
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      DATABASE_URL: postgresql://certwatch:certwatch@db:5432/certwatch
+      ALEMBIC_DATABASE_URL: postgresql://certwatch:certwatch@db:5432/certwatch
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-me-to-a-long-random-string-in-production
+      APP_ENV: development
+      APP_URL: http://localhost:8000
+      FREE_MONTHLY_REQUESTS: 1000
+      FREE_RATE_LIMIT_PER_MINUTE: 5
+      # SMTP (configure for production)
+      # SMTP_HOST: smtp.example.com
+      # SMTP_PORT: 587
+      # SMTP_USER: noreply@example.com
+      # SMTP_PASSWORD: your-smtp-password
+      # SMTP_FROM: noreply@certwatch.local
+      # SMTP_USE_TLS: "true"
+      # Paystack (configure for production)
+      # PAYSTACK_SECRET_KEY: sk_test_your_paystack_secret
+      # PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
+      # Operator token for internal endpoints
+      OPERATOR_TOKEN: change-me-to-secure-random-string
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
