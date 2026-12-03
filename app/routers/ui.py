@@ -629,6 +629,7 @@ async def history_page(
 @router.get("/about", response_class=HTMLResponse)
 async def about_page(
     request: Request,
+    user: Optional[User] = Depends(get_current_user),
 ):
     """About page with developer profile."""
     return templates.TemplateResponse("about.html", {

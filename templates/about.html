@@ -4,105 +4,100 @@
 
 {% block content %}
 <div class="max-w-4xl mx-auto">
-    <!-- Header -->
     <div class="mb-12">
-        <h1 class="text-4xl font-bold text-white tracking-tight">About CertWatch</h1>
-        <p class="text-slate-400 mt-4 text-lg">
+        <h1 class="text-4xl font-bold section-title tracking-tight">About CertWatch</h1>
+        <p class="text-slate-600 dark:text-slate-400 mt-4 text-lg">
             Continuous SSL/TLS intelligence for teams that can't afford downtime.
         </p>
     </div>
 
-    <!-- Mission -->
-    <div class="rounded-2xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur-xl mb-8">
-        <h2 class="text-2xl font-semibold text-white mb-4">Our Mission</h2>
-        <p class="text-slate-300 leading-relaxed mb-4">
+    <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white p-8 shadow-sm dark:bg-slate-900/50 dark:shadow-2xl dark:backdrop-blur-xl mb-8">
+        <h2 class="text-2xl font-semibold section-title mb-4">Our Mission</h2>
+        <p class="text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
             CertWatch helps organizations stay ahead of certificate expirations and TLS misconfigurations before they become outages. We believe certificate management should be invisible — automated, proactive, and worry-free — so engineering teams can focus on shipping code, not tracking expiry dates.
         </p>
-        <p class="text-slate-300 leading-relaxed">
+        <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
             Every expired certificate is a preventable incident. CertWatch turns SSL/TLS monitoring from a reactive chore into a continuous safety net that protects your uptime, your users, and your reputation.
         </p>
     </div>
 
-    <!-- How It Works -->
-    <div class="rounded-2xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur-xl mb-8">
-        <h2 class="text-2xl font-semibold text-white mb-6">How It Works</h2>
+    <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white p-8 shadow-sm dark:bg-slate-900/50 dark:shadow-2xl dark:backdrop-blur-xl mb-8">
+        <h2 class="text-2xl font-semibold section-title mb-6">How It Works</h2>
         <div class="grid md:grid-cols-3 gap-6">
-            <div class="p-6 rounded-2xl border border-white/5 bg-white/3">
-                <div class="w-10 h-10 bg-emerald-500/20 rounded-lg flex items-center justify-center mb-4">
-                    <svg class="h-5 w-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="p-6 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <div class="w-10 h-10 bg-emerald-100 dark:bg-emerald-500/20 rounded-lg flex items-center justify-center mb-4">
+                    <svg class="h-5 w-5 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold text-white mb-2">Add Your Domains</h3>
-                <p class="text-sm text-slate-400 leading-relaxed">Register the domains and subdomains you want monitored. CertWatch starts checking immediately.</p>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Add Your Domains</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Register the domains and subdomains you want monitored. CertWatch starts checking immediately.</p>
             </div>
-            <div class="p-6 rounded-2xl border border-white/5 bg-white/3">
-                <div class="w-10 h-10 bg-blue-500/20 rounded-lg flex items-center justify-center mb-4">
-                    <svg class="h-5 w-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v1m-6 0a2 2 0 002-2h2a2 2 0 002 2v1m-6 0a2 2 0 012-2h2a2 2 0 012 2v1m-6 0a2 2 0 002-2h2a2 2 0 002 2v1m-6 0a2 2 0 012-2h2a2 2 0 012 2v1"/>
+            <div class="p-6 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <div class="w-10 h-10 bg-blue-100 dark:bg-blue-500/20 rounded-lg flex items-center justify-center mb-4">
+                    <svg class="h-5 w-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v1m-6 0a2 2 0 002-2h2a2 2 0 002 2v1m-6 0a2 2 0 012-2h2a2 2 0 002 2v1m-6 0a2 2 0 012-2h2a2 2 0 002 2v1m-6 0a2 2 0 012-2h2a2 2 0 002 2v1"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold text-white mb-2">Continuous Scanning</h3>
-                <p class="text-sm text-slate-400 leading-relaxed">Automated checks run on a schedule, probing TLS versions, cipher suites, and certificate validity so you always know your posture.</p>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Continuous Scanning</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Automated checks run on a schedule, probing TLS versions, cipher suites, and certificate validity so you always know your posture.</p>
             </div>
-            <div class="p-6 rounded-2xl border border-white/5 bg-white/3">
-                <div class="w-10 h-10 bg-purple-500/20 rounded-lg flex items-center justify-center mb-4">
-                    <svg class="h-5 w-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="p-6 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <div class="w-10 h-10 bg-purple-100 dark:bg-purple-500/20 rounded-lg flex items-center justify-center mb-4">
+                    <svg class="h-5 w-5 text-purple-600 dark:text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
                     </svg>
                 </div>
-                <h3 class="text-lg font-semibold text-white mb-2">Alert Before Expiry</h3>
-                <p class="text-sm text-slate-400 leading-relaxed">Get notified 7 days and 0 days before certificates expire, so renewals never catch you off guard.</p>
+                <h3 class="text-lg font-semibold text-slate-900 dark:text-white mb-2">Alert Before Expiry</h3>
+                <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">Get notified 7 days and 0 days before certificates expire, so renewals never catch you off guard.</p>
             </div>
         </div>
     </div>
 
-    <!-- Use Cases -->
-    <div class="rounded-2xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur-xl mb-8">
-        <h2 class="text-2xl font-semibold text-white mb-6">Use Cases</h2>
+    <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white p-8 shadow-sm dark:bg-slate-900/50 dark:shadow-2xl dark:backdrop-blur-xl mb-8">
+        <h2 class="text-2xl font-semibold section-title mb-6">Use Cases</h2>
         <div class="space-y-4">
-            <div class="flex items-start gap-4 p-4 rounded-xl border border-white/5 bg-white/3">
-                <span class="text-emerald-400 mt-0.5">•</span>
+            <div class="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <span class="text-emerald-500 dark:text-emerald-400 mt-0.5">•</span>
                 <div>
-                    <h3 class="font-semibold text-white">SaaS Platforms</h3>
-                    <p class="text-sm text-slate-400">Prevent customer-facing SSL outages that erode trust and trigger support tickets.</p>
+                    <h3 class="font-semibold text-slate-900 dark:text-white">SaaS Platforms</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Prevent customer-facing SSL outages that erode trust and trigger support tickets.</p>
                 </div>
             </div>
-            <div class="flex items-start gap-4 p-4 rounded-xl border border-white/5 bg-white/3">
-                <span class="text-emerald-400 mt-0.5">•</span>
+            <div class="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <span class="text-emerald-500 dark:text-emerald-400 mt-0.5">•</span>
                 <div>
-                    <h3 class="font-semibold text-white">E-commerce Sites</h3>
-                    <p class="text-sm text-slate-400">Keep checkout flows secure and avoid abandoned carts from expired certificates.</p>
+                    <h3 class="font-semibold text-slate-900 dark:text-white">E-commerce Sites</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Keep checkout flows secure and avoid abandoned carts from expired certificates.</p>
                 </div>
             </div>
-            <div class="flex items-start gap-4 p-4 rounded-xl border border-white/5 bg-white/3">
-                <span class="text-emerald-400 mt-0.5">•</span>
+            <div class="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <span class="text-emerald-500 dark:text-emerald-400 mt-0.5">•</span>
                 <div>
-                    <h3 class="font-semibold text-white">DevOps & SRE Teams</h3>
-                    <p class="text-sm text-slate-400">Automate certificate lifecycle monitoring across staging, production, and edge environments.</p>
+                    <h3 class="font-semibold text-slate-900 dark:text-white">DevOps & SRE Teams</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Automate certificate lifecycle monitoring across staging, production, and edge environments.</p>
                 </div>
             </div>
-            <div class="flex items-start gap-4 p-4 rounded-xl border border-white/5 bg-white/3">
-                <span class="text-emerald-400 mt-0.5">•</span>
+            <div class="flex items-start gap-4 p-4 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                <span class="text-emerald-500 dark:text-emerald-400 mt-0.5">•</span>
                 <div>
-                    <h3 class="font-semibold text-white">Security Engineers</h3>
-                    <p class="text-sm text-slate-400">Detect weak TLS versions, cipher suites, and chain-of-trust issues before auditors do.</p>
+                    <h3 class="font-semibold text-slate-900 dark:text-white">Security Engineers</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Detect weak TLS versions, cipher suites, and chain-of-trust issues before auditors do.</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Developer -->
-    <div class="rounded-2xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur-xl">
-        <h2 class="text-2xl font-semibold text-white mb-6">Developer</h2>
+    <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white p-8 shadow-sm dark:bg-slate-900/50 dark:shadow-2xl dark:backdrop-blur-xl">
+        <h2 class="text-2xl font-semibold section-title mb-6">Developer</h2>
         <div class="flex flex-col md:flex-row items-start gap-8">
             <div class="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-white font-bold text-2xl mb-4 md:mb-0">
                 EJO
             </div>
             <div class="flex-1">
-                <h3 class="text-xl font-bold text-white mb-2">Eludini John Olumide</h3>
-                <p class="text-slate-400 text-sm mb-4">Computer Engineering · CertWatch</p>
-                <p class="text-slate-300 leading-relaxed">
+                <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Eludini John Olumide</h3>
+                <p class="text-slate-600 dark:text-slate-400 text-sm mb-4">Computer Engineering · CertWatch</p>
+                <p class="text-slate-600 dark:text-slate-400 leading-relaxed">
                     A technology-focused developer with a background in computer engineering and IT infrastructure. Focused on building practical, secure digital tools.
                 </p>
             </div>
@@ -118,9 +113,9 @@
         </div>
     </div>
 
-    <div class="mt-8 p-6 rounded-2xl border border-white/5 bg-white/5 text-center">
-        <p class="text-slate-400 text-sm">
-            CertWatch &copy; 2024 &mdash; Built with <span class="text-red-500">♥</span> for the developer community.
+    <div class="mt-8 p-6 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 text-center">
+        <p class="text-slate-600 dark:text-slate-400 text-sm">
+            CertWatch &copy; 2024 &mdash; Built with <span class="text-red-500 dark:text-red-400">♥</span> for the developer community.
         </p>
     </div>
 </div>
