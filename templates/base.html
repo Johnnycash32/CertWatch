@@ -95,34 +95,34 @@
     </style>
     {% block head %}{% endblock %}
 </head>
-<body class="h-full bg-white text-slate-900 font-sans antialiased relative dark:bg-slate-50 dark:text-slate-900">
-    <div class="fixed inset-0 -z-10 h-full w-full bg-white dark:bg-slate-50">
+<body class="h-full bg-white text-slate-900 font-sans antialiased relative dark:bg-slate-950 dark:text-white">
+    <div class="fixed inset-0 -z-10 h-full w-full bg-white dark:bg-slate-950">
         <div class="absolute bottom-auto left-auto right-0 top-0 h-[500px] w-[500px] -translate-x-[30%] translate-y-[20%] rounded-full bg-emerald-500 opacity-20 blur-[100px] dark:opacity-10"></div>
         <div class="absolute bottom-0 left-0 right-auto top-auto h-[500px] w-[500px] translate-x-[20%] -translate-y-[30%] rounded-full bg-indigo-500 opacity-20 blur-[100px] dark:opacity-10"></div>
     </div>
     <div class="flex h-screen flex-col relative z-0">
-        <nav class="border-b border-slate-200 bg-white/50 backdrop-blur-md sticky top-0 z-50 px-4 py-3 dark:border-white/10 dark:bg-slate-50/50">
+        <nav class="border-b border-slate-200 bg-white/50 backdrop-blur-md sticky top-0 z-50 px-4 py-3 dark:border-white/10 dark:bg-slate-950/50">
             <div class="mx-auto flex max-w-7xl items-center justify-between">
-                <a href="/" class="flex items-center gap-2 text-xl font-bold text-slate-900">
+                <a href="/" class="flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white">
                     <svg class="h-8 w-8 bg-gradient-to-br from-emerald-400 to-emerald-600 bg-clip-text text-transparent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                     </svg>
                     CertWatch
                 </a>
                 <div class="hidden md:flex items-center gap-6">
-                    <a href="/" class="link-muted {% if request.url.path == '/' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/' %}text-slate-900 font-semibold{% endif %}">Home</a>
-                    <a href="/dashboard" class="link-muted {% if request.url.path == '/dashboard' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/dashboard' %}text-slate-900 font-semibold{% endif %}">Dashboard</a>
-                    <a href="/history" class="link-muted {% if request.url.path == '/history' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/history' %}text-slate-900 font-semibold{% endif %}">History</a>
-                    <a href="/keys" class="link-muted {% if request.url.path == '/keys' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/keys' %}text-slate-900 font-semibold{% endif %}">API Keys</a>
-                    <a href="/settings" class="link-muted {% if request.url.path == '/settings' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/settings' %}text-slate-900 font-semibold{% endif %}">Settings</a>
-                    <a href="/about" class="link-muted {% if request.url.path == '/about' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/about' %}text-slate-900 font-semibold{% endif %}">About</a>
-                    <a href="/documentation" class="link-muted {% if request.url.path == '/documentation' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/documentation' %}text-slate-900 font-semibold{% endif %}">Documentation</a>
+                    <a href="/" class="link-muted {% if request.url.path == '/' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/' %}text-white font-semibold{% endif %}">Home</a>
+                    <a href="/dashboard" class="link-muted {% if request.url.path == '/dashboard' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/dashboard' %}text-white font-semibold{% endif %}">Dashboard</a>
+                    <a href="/history" class="link-muted {% if request.url.path == '/history' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/history' %}text-white font-semibold{% endif %}">History</a>
+                    <a href="/keys" class="link-muted {% if request.url.path == '/keys' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/keys' %}text-white font-semibold{% endif %}">API Keys</a>
+                    <a href="/settings" class="link-muted {% if request.url.path == '/settings' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/settings' %}text-white font-semibold{% endif %}">Settings</a>
+                    <a href="/about" class="link-muted {% if request.url.path == '/about' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/about' %}text-white font-semibold{% endif %}">About</a>
+                    <a href="/documentation" class="link-muted {% if request.url.path == '/documentation' %}text-slate-900 font-semibold{% endif %} dark:text-slate-400 dark:{% if request.url.path == '/documentation' %}text-white font-semibold{% endif %}">Documentation</a>
                     {% if user and user.is_superadmin %}
                     <a href="/admin" class="link-muted text-emerald-500 font-semibold {% if request.url.path == '/admin' %}font-bold{% endif %} dark:text-emerald-400">Admin</a>
                     {% endif %}
                 </div>
                 <div class="flex items-center gap-4">
-                    <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-600 dark:text-slate-400 dark:hover:text-slate-900" title="Toggle theme">
+                    <button onclick="toggleTheme()" class="p-2 rounded-lg hover:bg-slate-100 transition-colors text-slate-600 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white" title="Toggle theme">
                         <svg id="theme-icon" class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 3c4.971 0 9.018 4.007 9.018 8.997 0 .208-.025.412-.048.615M13.723 17.423a9 9 0 01-1.923 3.577A9 9 0 013 12c0-4.971 4.007-9 9-9a9 9 0 017.743 2.923M13 15.5l2.5-2.5L13 10.5z"/>
                         </svg>
@@ -150,7 +150,7 @@
             </div>
         </main>
 
-        <footer class="border-t border-slate-200 bg-white/50 backdrop-blur-md px-4 py-3 dark:border-white/10 dark:bg-slate-50/50">
+        <footer class="border-t border-slate-200 bg-white/50 backdrop-blur-md px-4 py-3 dark:border-white/10 dark:bg-slate-950/50">
             <div class="mx-auto max-w-7xl text-center text-sm text-slate-600 dark:text-slate-500">
                 CertWatch &copy; 2024 &mdash; SSL/TLS Certificate Monitoring
             </div>
