@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, Depends, HTTPException, Form, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
-from sqlalchemy import func, desc
+from sqlalchemy import func, desc, select
 from pathlib import Path
 
 from app.database import SessionLocal
@@ -17,6 +17,15 @@ from app.security import verify_api_key_sync
 from app.routers.v1 import get_api_key
 from app.ssl_checker import check_ssl
 from app.workers.tasks import run_ssl_check_task
+from app.services.auth import (
+    authenticate_user_sync,
+    register_user_sync,
+    create_session_token,
+    verify_session_token,
+    delete_session_token,
+    get_user_by_id,
+    hash_password,
+)
 
 router = APIRouter()
 
@@ -34,34 +43,36 @@ def get_db():
         db.close()
 
 
-def get_org_from_request(request: Request, db: Session) -> Optional[Organization]:
-    """Extract organization from request (API key or session)."""
-    # Try to get API key from header
-    auth_header = request.headers.get("Authorization")
-    if auth_header and auth_header.startswith("Bearer "):
-        api_key = auth_header[7:]
-        # Verify API key
-        verified_key = verify_api_key_sync(db, api_key)
-        if verified_key:
-            return verified_key.organization
-    return None
+def get_current_user(
+    request: Request,
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """Get current authenticated user from session cookie."""
+    session_token = request.cookies.get("session_token")
+    if not session_token:
+        return None
 
+    user_id = verify_session_token(session_token)
+    if not user_id:
+        return None
 
-def get_current_org(request: Request, db: Session = Depends(get_db)) -> Organization:
-    """Get current organization for UI pages."""
-    org = get_org_from_request(request, db)
-    if not org:
-        # For demo purposes, get the demo org
-        org = db.query(Organization).filter(Organization.slug == "demo").first()
-    if not org:
-        raise HTTPException(status_code=404, detail="Organization not found")
-    return org
+    from sqlalchemy import select as sync_select
+    result = db.execute(sync_select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user or not user.is_active:
+        return None
+
+    return user
 
 
 @router.get("/", response_class=HTMLResponse)
 async def landing_page(request: Request):
     """Landing page."""
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse("index.html", {
+        "request": request,
+        "user": None,
+        "is_superadmin": False,
+    })
 
 
 # ------------------------------------------------------------------
@@ -70,21 +81,116 @@ async def landing_page(request: Request):
 @router.get("/auth/login", response_class=HTMLResponse)
 async def login_page(request: Request):
     """Login page."""
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse("login.html", {
+        "request": request,
+        "user": None,
+        "is_superadmin": False,
+    })
 
 
 @router.get("/auth/register", response_class=HTMLResponse)
 async def register_page(request: Request):
     """Register page."""
-    return templates.TemplateResponse("register.html", {"request": request})
+    return templates.TemplateResponse("register.html", {
+        "request": request,
+        "user": None,
+        "is_superadmin": False,
+    })
+
+
+# ------------------------------------------------------------------
+# Cookie-based Auth (UI form handlers)
+# ------------------------------------------------------------------
+@router.post("/login", response_class=HTMLResponse)
+async def login_post(
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """Handle login form submission, set HttpOnly session cookie."""
+    user = authenticate_user_sync(db, email, password)
+    if not user:
+        return templates.TemplateResponse("login.html", {
+            "request": request,
+            "error": "Invalid email or password",
+        })
+
+    token = create_session_token(user.id)
+    response = RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+    response.set_cookie(
+        key="session_token",
+        value=token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=7 * 24 * 60 * 60,
+        path="/",
+    )
+    return response
+
+
+@router.post("/register", response_class=HTMLResponse)
+async def register_post(
+    request: Request,
+    full_name: str = Form(None),
+    email: str = Form(...),
+    password: str = Form(...),
+    organization_name: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    """Handle register form submission, create user + org, set HttpOnly session cookie."""
+    try:
+        user, org, _api_key, _token = register_user_sync(
+            db,
+            email=email,
+            password=password,
+            full_name=full_name,
+            organization_name=organization_name,
+        )
+    except ValueError as e:
+        return templates.TemplateResponse("register.html", {
+            "request": request,
+            "error": str(e),
+        })
+
+    session_token = create_session_token(user.id)
+    response = RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=7 * 24 * 60 * 60,
+        path="/",
+    )
+    return response
+
+
+@router.get("/logout")
+async def logout(request: Request):
+    """Clear session cookie and redirect to landing page."""
+    session_token = request.cookies.get("session_token")
+    if session_token:
+        delete_session_token(session_token)
+    response = RedirectResponse(url="/", status_code=status.HTTP_302_FOUND)
+    response.delete_cookie(key="session_token", path="/")
+    return response
 
 
 @router.get("/dashboard", response_class=HTMLResponse)
-async def dashboard(request: Request, db: Session = Depends(get_db), org: Organization = Depends(get_current_org)):
+async def dashboard(
+    request: Request,
+    db: Session = Depends(get_db),
+    user: Optional[User] = Depends(get_current_user),
+):
     """Dashboard page with stats and domain list."""
-    # Check superadmin status
-    user_result = db.query(User).filter(User.organization_id == org.id).first()
-    is_superadmin = user_result.is_superadmin if user_result else False
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    org = user.organization
+    is_superadmin = user.is_superadmin
     # Get domains
     domains = db.query(Domain).filter(Domain.organization_id == org.id).all()
     
@@ -181,7 +287,8 @@ async def dashboard(request: Request, db: Session = Depends(get_db), org: Organi
         "domains": domain_data,
         "stats": stats,
         "plan": plan_name,
-        "is_superadmin": is_superadmin,
+        "user": user,
+        "is_superadmin": user.is_superadmin,
     })
 
 
@@ -190,9 +297,13 @@ async def add_domain(
     request: Request,
     domain: str = Form(...),
     db: Session = Depends(get_db),
-    org: Organization = Depends(get_current_org)
+    user: Optional[User] = Depends(get_current_user),
 ):
     """Add a new domain to monitor."""
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    org = user.organization
     # Check domain limit
     entitlement = db.query(Entitlement).filter(
         Entitlement.organization_id == org.id,
@@ -259,8 +370,12 @@ async def add_domain(
 
 
 @router.get("/keys", response_class=HTMLResponse)
-async def keys_page(request: Request, db: Session = Depends(get_db), org: Organization = Depends(get_current_org)):
+async def keys_page(request: Request, db: Session = Depends(get_db), user: Optional[User] = Depends(get_current_user)):
     """API Keys management page."""
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    org = user.organization
     keys = db.query(ApiKey).filter(
         ApiKey.organization_id == org.id
     ).order_by(desc(ApiKey.created_at)).all()
@@ -283,6 +398,8 @@ async def keys_page(request: Request, db: Session = Depends(get_db), org: Organi
         "request": request,
         "keys": key_data,
         "plan": plan,
+        "user": user,
+        "is_superadmin": user.is_superadmin,
     })
 
 
@@ -290,9 +407,13 @@ async def keys_page(request: Request, db: Session = Depends(get_db), org: Organi
 async def create_api_key(
     request: Request,
     db: Session = Depends(get_db),
-    org: Organization = Depends(get_current_org)
+    user: Optional[User] = Depends(get_current_user),
 ):
     """Create a new API key (JSON API for UI)."""
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    org = user.organization
     from app.security import generate_api_key
     
     body = await request.json()
@@ -325,9 +446,13 @@ async def revoke_api_key(
     key_id: str,
     request: Request,
     db: Session = Depends(get_db),
-    org: Organization = Depends(get_current_org)
+    user: Optional[User] = Depends(get_current_user),
 ):
     """Revoke an API key."""
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    org = user.organization
     key = db.query(ApiKey).filter(
         ApiKey.id == key_id,
         ApiKey.organization_id == org.id
@@ -343,9 +468,13 @@ async def revoke_api_key(
 
 
 @router.get("/documentation", response_class=HTMLResponse)
-async def docs_page(request: Request):
+async def docs_page(request: Request, user: Optional[User] = Depends(get_current_user)):
     """Custom API docs page."""
-    return templates.TemplateResponse("documentation.html", {"request": request})
+    return templates.TemplateResponse("documentation.html", {
+        "request": request,
+        "user": user,
+        "is_superadmin": user.is_superadmin if user else False,
+    })
 
 
 # ------------------------------------------------------------------
@@ -355,12 +484,14 @@ async def docs_page(request: Request):
 async def settings_page(
     request: Request,
     db: Session = Depends(get_db),
-    org: Organization = Depends(get_current_org),
+    user: Optional[User] = Depends(get_current_user),
 ):
     """Settings page with CertWatch key and academic application."""
-    # Check superadmin status
-    user_result = db.query(User).filter(User.organization_id == org.id).first()
-    is_superadmin = user_result.is_superadmin if user_result else False
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    org = user.organization
+    is_superadmin = user.is_superadmin
     keys = db.query(ApiKey).filter(
         ApiKey.organization_id == org.id
     ).order_by(desc(ApiKey.created_at)).all()
@@ -407,7 +538,8 @@ async def settings_page(
         "plan": plan_name,
         "plan_code": plan_code,
         "academic_apps": app_data,
-        "is_superadmin": is_superadmin,
+        "user": user,
+        "is_superadmin": user.is_superadmin,
     })
 
 
@@ -418,9 +550,13 @@ async def settings_page(
 async def history_page(
     request: Request,
     db: Session = Depends(get_db),
-    org: Organization = Depends(get_current_org),
+    user: Optional[User] = Depends(get_current_user),
 ):
     """History page showing past SSL checks."""
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
+
+    org = user.organization
     # Get retention limit from plan
     plan = org.entitlements[0].plan if org.entitlements else None
     retention_days = 30  # default
@@ -460,6 +596,8 @@ async def history_page(
         "checks": check_data,
         "retention_days": retention_days,
         "plan": plan.name if plan else "Free",
+        "user": user,
+        "is_superadmin": user.is_superadmin,
     })
 
 
@@ -471,7 +609,11 @@ async def about_page(
     request: Request,
 ):
     """About page with developer profile."""
-    return templates.TemplateResponse("about.html", {"request": request})
+    return templates.TemplateResponse("about.html", {
+        "request": request,
+        "user": user,
+        "is_superadmin": user.is_superadmin if user else False,
+    })
 
 
 # ------------------------------------------------------------------
@@ -481,17 +623,17 @@ async def about_page(
 async def admin_page(
     request: Request,
     db: Session = Depends(get_db),
-    org: Organization = Depends(get_current_org),
+    user: Optional[User] = Depends(get_current_user),
 ):
     """Admin overview page (super admin only)."""
-    # Check superadmin status
-    user_result = db.query(User).filter(User.organization_id == org.id).first()
-    is_superadmin = user_result.is_superadmin if user_result else False
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_302_FOUND)
 
-    if not is_superadmin:
+    if not user.is_superadmin:
         return RedirectResponse(url="/dashboard", status_code=status.HTTP_302_FOUND)
 
     return templates.TemplateResponse("admin.html", {
         "request": request,
-        "is_superadmin": is_superadmin,
+        "is_superadmin": user.is_superadmin,
+        "user": user,
     })

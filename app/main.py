@@ -11,6 +11,7 @@ from uuid import uuid4
 from app.database import sync_engine
 from app.models import Plan, Organization, Entitlement, ApiKey, User, Domain, Alert, PaymentRecord, ProcessedWebhook, AcademicApplication
 from app.security import generate_api_key
+from app.services.auth import hash_password, verify_password
 from app.routers import v1, auth, ui, admin
 from app.api import webhooks, internal
 from app.config import settings
@@ -81,10 +82,27 @@ async def seed_database():
 
         # Set superadmin flag for owner email if not already set
         owner_user = db.query(User).filter(User.email == "johneludini@gmail.com").first()
-        if owner_user and not owner_user.is_superadmin:
-            owner_user.is_superadmin = True
+        if not owner_user:
+            # Create owner user under demo org
+            demo_org = db.query(Organization).filter(Organization.slug == "demo").first()
+            owner_user = User(
+                organization_id=demo_org.id,
+                email="johneludini@gmail.com",
+                hashed_password=hash_password("admin123"),
+                full_name="System Owner",
+                role="owner",
+                is_superadmin=True,
+                is_active=True,
+            )
+            db.add(owner_user)
             db.commit()
-            logger.info("Set is_superadmin=True for owner user: johneludini@gmail.com")
+            db.refresh(owner_user)
+            logger.info("Created super admin user: johneludini@gmail.com")
+        elif not owner_user.is_superadmin or not verify_password("admin123", owner_user.hashed_password):
+            owner_user.is_superadmin = True
+            owner_user.hashed_password = hash_password("admin123")
+            db.commit()
+            logger.info("Set is_superadmin=True and password for owner user: johneludini@gmail.com")
     finally:
         db.close()
 

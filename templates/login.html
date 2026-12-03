@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Login - CertWatch{% endblock %}
+{% block title %}Sign In - CertWatch{% endblock %}
 
 {% block content %}
 <div class="max-w-md mx-auto">
@@ -16,76 +16,30 @@
             <p class="text-slate-400">Access your SSL/TLS monitoring dashboard.</p>
         </div>
 
-        <form id="loginForm" class="space-y-4">
+        <form method="POST" action="/login" class="space-y-4">
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1">Email</label>
-                <input type="email" name="email" placeholder="you@company.com" class="input-field" required>
+                <input type="email" name="email" placeholder="you@company.com" class="w-full bg-slate-900/50 border border-white/10 text-white placeholder-slate-500 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all" required>
             </div>
             <div>
                 <label class="block text-sm font-medium text-slate-300 mb-1">Password</label>
-                <input type="password" name="password" placeholder="••••••••" class="input-field" required>
+                <input type="password" name="password" placeholder="••••••••" class="w-full bg-slate-900/50 border border-white/10 text-white placeholder-slate-500 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all" required>
             </div>
-            <button type="submit" id="loginBtn" class="w-full btn-primary py-2.5 text-sm">
+            <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg px-4 py-3 transition-all shadow-[0_0_15px_rgba(16,185,129,0.3)] mt-6">
                 Sign In
             </button>
         </form>
 
-        <div id="loginResult" class="mt-4 hidden p-4 rounded-xl"></div>
+        {% if error %}
+        <div class="mt-4 p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200 text-sm">
+            {{ error }}
+        </div>
+        {% endif %}
 
         <p class="mt-6 text-center text-slate-400 text-sm">
             Don't have an account?
-            <a href="/auth/register" class="text-emerald-400 hover:text-emerald-300 underline">Create one</a>
+            <a href="/register" class="text-emerald-400 hover:text-emerald-300 underline">Create one</a>
         </p>
     </div>
 </div>
-
-{% block scripts %}
-<script>
-    document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const btn = document.getElementById('loginBtn');
-        const orig = btn.textContent;
-        const result = document.getElementById('loginResult');
-        btn.disabled = true;
-        btn.textContent = 'Signing in...';
-
-        const formData = new FormData(e.target);
-        const payload = {
-            email: formData.get('email'),
-            password: formData.get('password'),
-        };
-
-        try {
-            const res = await fetch('/v1/auth/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload),
-            });
-            const data = await res.json();
-
-            if (res.ok) {
-                // Store API key (access_token) in localStorage
-                localStorage.setItem('apiKey', data.access_token);
-                result.className = 'mt-4 p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200';
-                result.textContent = 'Sign in successful! Redirecting...';
-                result.classList.remove('hidden');
-                setTimeout(() => {
-                    window.location.href = '/dashboard';
-                }, 1000);
-            } else {
-                result.className = 'mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200';
-                result.textContent = data.detail?.message || 'Invalid email or password';
-                result.classList.remove('hidden');
-            }
-        } catch (err) {
-            result.className = 'mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200';
-            result.textContent = 'Network error. Please try again.';
-            result.classList.remove('hidden');
-        } finally {
-            btn.disabled = false;
-            btn.textContent = orig;
-        }
-    });
-</script>
-{% endblock %}
 {% endblock %}
