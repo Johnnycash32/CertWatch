@@ -11,7 +11,7 @@ from uuid import uuid4
 from app.database import sync_engine
 from app.models import Plan, Organization, Entitlement, ApiKey, User, Domain, Alert, PaymentRecord, ProcessedWebhook, AcademicApplication
 from app.security import generate_api_key
-from app.services.auth import hash_password, verify_password
+from app.services.auth import hash_password
 from app.routers import v1, auth, ui, admin
 from app.api import webhooks, internal
 from app.config import settings
@@ -98,11 +98,10 @@ async def seed_database():
             db.commit()
             db.refresh(owner_user)
             logger.info("Created super admin user: johneludini@gmail.com")
-        elif not owner_user.is_superadmin or not verify_password("admin123", owner_user.hashed_password):
+        elif not owner_user.is_superadmin:
             owner_user.is_superadmin = True
-            owner_user.hashed_password = hash_password("admin123")
             db.commit()
-            logger.info("Set is_superadmin=True and password for owner user: johneludini@gmail.com")
+            logger.info("Set is_superadmin=True for owner user: johneludini@gmail.com")
     finally:
         db.close()
 
@@ -120,9 +119,11 @@ async def lifespan(app: FastAPI):
     try:
         with se.connect() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_superadmin BOOLEAN DEFAULT FALSE"))
+            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token VARCHAR(255)"))
+            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_expires TIMESTAMP"))
             conn.commit()
     except Exception as e:
-        logger.warning(f"Could not add is_superadmin column: {e}")
+        logger.warning(f"Could not add columns: {e}")
 
     # Seed database
     await seed_database()

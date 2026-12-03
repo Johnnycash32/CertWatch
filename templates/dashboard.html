@@ -89,7 +89,7 @@
                     type="text" 
                     name="domain" 
                     placeholder="example.com" 
-                    class="input-field w-64"
+                    class="bg-slate-900/50 border border-white/10 text-white placeholder-slate-400 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 w-64"
                     required
                 >
                 <button type="submit" class="btn-primary px-5 py-2.5 text-sm">
@@ -220,25 +220,25 @@
 
 <!-- Active Threat Detection -->
 <div class="mt-8 rounded-2xl border border-white/10 bg-white/5 shadow-2xl backdrop-blur-xl overflow-hidden">
-    <div class="p-6 border-b border-white/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
-        <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
-                <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                </svg>
+        <div class="p-6 border-b border-white/10 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center">
+                    <svg class="h-5 w-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h2 class="text-lg font-semibold text-white">Active Threat Detection</h2>
             </div>
-            <h2 class="text-lg font-semibold text-white">Active Threat Detection</h2>
+            {% if not is_superadmin and plan != 'Free' %}
+            <a href="/settings" class="btn-primary px-5 py-2.5 text-sm">
+                Manage Threat Settings
+            </a>
+            {% elif not is_superadmin %}
+            <a href="/settings" class="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold rounded-lg hover:from-emerald-600 hover:to-teal-600 transition-all duration-200 shadow-lg shadow-emerald-500/25 text-sm">
+                Upgrade to Pro
+            </a>
+            {% endif %}
         </div>
-        {% if plan != 'Free' %}
-        <a href="/settings" class="btn-primary px-5 py-2.5 text-sm">
-            Manage Threat Settings
-        </a>
-        {% else %}
-        <a href="/settings" class="px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold rounded-lg hover:from-emerald-600 hover:to-teal-600 transition-all duration-200 shadow-lg shadow-emerald-500/25 text-sm">
-            Upgrade to Pro
-        </a>
-        {% endif %}
-    </div>
 
     <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Widget 1: Pen-Testing & Injection Alerts -->
@@ -250,8 +250,8 @@
                     Active Threats Detected
                 </span>
             </div>
-            <p class="text-xs text-slate-500 mb-6 line-clamp-2">AI bot vs. Human pen-testing differentiation (Paid plan)</p>
-            {% if plan == 'Free' %}
+            <p class="text-xs text-slate-500 mb-6 line-clamp-2">{% if not is_superadmin %}AI bot vs. Human pen-testing differentiation{% else %}AI-powered pen-testing differentiation (unlocked){% endif %}</p>
+            {% if not is_superadmin and plan == 'Free' %}
             <button class="w-full py-2 rounded-lg border border-white/10 text-slate-400 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                 Upgrade to view AI bot vs. Human differentiation
             </button>
@@ -271,8 +271,8 @@
                     Anomalies Detected
                 </span>
             </div>
-            <p class="text-xs text-slate-500 mb-6 line-clamp-2">Track what was copied/replaced by malicious bots (Paid plan)</p>
-            {% if plan == 'Free' %}
+            <p class="text-xs text-slate-500 mb-6 line-clamp-2">{% if not is_superadmin %}Track what was copied/replaced by malicious bots{% else %}Track data exfiltration by malicious bots (unlocked){% endif %}</p>
+            {% if not is_superadmin and plan == 'Free' %}
             <button class="w-full py-2 rounded-lg border border-white/10 text-slate-400 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                 Upgrade to view AI tracking
             </button>
@@ -293,7 +293,7 @@
                 </span>
             </div>
             <div class="space-y-3 mb-6">
-                {% if plan == 'Free' %}
+                {% if not is_superadmin and plan == 'Free' %}
                 <div class="flex items-center justify-between p-3 rounded-lg border border-white/5 bg-white/3 overflow-hidden min-w-0">
                     <span class="text-sm text-white truncate">SSL configuration changes</span>
                     <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 truncate">Normal</span>
@@ -318,7 +318,7 @@
     </div>
 
     <!-- Upgrade CTA for Free plan -->
-    {% if plan == 'Free' %}
+    {% if not is_superadmin and plan == 'Free' %}
     <div class="p-6 bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-500/20 rounded-2xl overflow-hidden min-w-0">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
             <div class="min-w-0">

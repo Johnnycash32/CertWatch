@@ -98,6 +98,28 @@ async def register_page(request: Request):
     })
 
 
+@router.get("/auth/forgot-password", response_class=HTMLResponse)
+async def forgot_password_page(request: Request):
+    """Forgot password page."""
+    return templates.TemplateResponse("forgot_password.html", {
+        "request": request,
+        "user": None,
+        "is_superadmin": False,
+    })
+
+
+@router.get("/auth/reset-password", response_class=HTMLResponse)
+async def reset_password_page(request: Request):
+    """Reset password page."""
+    token = request.query_params.get("token", "")
+    return templates.TemplateResponse("reset_password.html", {
+        "request": request,
+        "token": token,
+        "user": None,
+        "is_superadmin": False,
+    })
+
+
 # ------------------------------------------------------------------
 # Cookie-based Auth (UI form handlers)
 # ------------------------------------------------------------------

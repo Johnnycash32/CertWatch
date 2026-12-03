@@ -2,6 +2,8 @@
 Auth and academic application endpoints.
 """
 import logging
+import secrets
+from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -103,6 +105,78 @@ async def login(
             "last_login_at": user.last_login_at,
         },
     }
+
+
+# Forgot / Reset Password
+@router.post("/forgot-password")
+async def forgot_password(
+    payload: dict,
+    db: AsyncSession = Depends(get_db),
+):
+    """Request a password reset. Mocks email by printing reset URL."""
+    email = payload.get("email")
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "MISSING_EMAIL", "message": "Email is required"},
+        )
+
+    result = await db.execute(select(User).where(User.email == email, User.is_active == True))
+    user = result.scalar_one_or_none()
+    if not user:
+        # Don't reveal whether email exists
+        return {"message": "If an account exists, a reset link will be sent"}
+
+    # Generate secure reset token
+    token = secrets.token_urlsafe(32)
+    user.reset_token = token
+    user.reset_token_expires = datetime.utcnow() + timedelta(hours=1)
+    await db.commit()
+
+    # Mock email: print reset URL to terminal
+    reset_url = f"http://localhost:8001/auth/reset-password?token={token}"
+    print(f"\n{'='*60}")
+    print(f"PASSWORD RESET LINK for {email}:")
+    print(f"{reset_url}")
+    print(f"{'='*60}\n")
+
+    return {"message": "If an account exists, a reset link will be sent"}
+
+
+@router.post("/reset-password")
+async def reset_password(
+    payload: dict,
+    db: AsyncSession = Depends(get_db),
+):
+    """Verify token and update password."""
+    token = payload.get("token")
+    new_password = payload.get("password")
+
+    if not token or not new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "MISSING_FIELDS", "message": "Token and password are required"},
+        )
+
+    result = await db.execute(
+        select(User).where(
+            User.reset_token == token,
+            User.reset_token_expires > datetime.utcnow(),
+        )
+    )
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "INVALID_TOKEN", "message": "Invalid or expired reset token"},
+        )
+
+    user.hashed_password = hash_password(new_password)
+    user.reset_token = None
+    user.reset_token_expires = None
+    await db.commit()
+
+    return {"message": "Password reset successfully"}
 
 
 # Protected endpoints (require API key)
