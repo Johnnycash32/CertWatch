@@ -8,7 +8,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U certwatch"]
       interval: 5s
@@ -18,7 +18,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "6380:6379"
     volumes:
       - redisdata:/data
     healthcheck:
@@ -31,7 +31,7 @@ services:
     build: .
     container_name: CertWatch
     ports:
-      - "8000:8000"
+      - "8001:8000"
     dns:
       - 8.8.8.8
       - 1.1.1.1
@@ -51,9 +51,9 @@ services:
       # SMTP_PASSWORD: your-smtp-password
       # SMTP_FROM: noreply@certwatch.local
       # SMTP_USE_TLS: "true"
-      # Paystack (configure for production)
-      # PAYSTACK_SECRET_KEY: sk_test_your_paystack_secret
-      # PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
+      # Paystack
+      PAYSTACK_SECRET_KEY: sk_test_e8498e41d7f3c0f12359c955398fa030cf118cf8
+      PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
       # Operator token for internal endpoints
       OPERATOR_TOKEN: change-me-to-secure-random-string
     depends_on:
@@ -86,9 +86,9 @@ services:
       # SMTP_PASSWORD: your-smtp-password
       # SMTP_FROM: noreply@certwatch.local
       # SMTP_USE_TLS: "true"
-      # Paystack (configure for production)
-      # PAYSTACK_SECRET_KEY: sk_test_your_paystack_secret
-      # PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
+      # Paystack
+      PAYSTACK_SECRET_KEY: sk_test_e8498e41d7f3c0f12359c955398fa030cf118cf8
+      PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
       # Operator token for internal endpoints
       OPERATOR_TOKEN: change-me-to-secure-random-string
     depends_on:
@@ -121,9 +121,9 @@ services:
       # SMTP_PASSWORD: your-smtp-password
       # SMTP_FROM: noreply@certwatch.local
       # SMTP_USE_TLS: "true"
-      # Paystack (configure for production)
-      # PAYSTACK_SECRET_KEY: sk_test_your_paystack_secret
-      # PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
+      # Paystack
+      PAYSTACK_SECRET_KEY: sk_test_e8498e41d7f3c0f12359c955398fa030cf118cf8
+      PAYSTACK_PUBLIC_KEY: pk_test_your_paystack_public
       # Operator token for internal endpoints
       OPERATOR_TOKEN: change-me-to-secure-random-string
     depends_on:

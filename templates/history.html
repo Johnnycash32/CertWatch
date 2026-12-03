@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}History - CertWatch{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-white tracking-tight">Check History</h1>
+        <p class="text-slate-400 mt-1">Past SSL/TLS checks within your plan's retention period.</p>
+    </div>
+
+    <!-- Retention Info -->
+    <div class="rounded-2xl border border-white/10 bg-white/5 p-4 mb-6 shadow-2xl backdrop-blur-xl flex items-center gap-4">
+        <svg class="h-5 w-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <div>
+            <p class="text-white font-medium">Retention Period</p>
+            <p class="text-xs text-slate-400">Checks older than {{ retention_days }} days are automatically purged based on your {{ plan }} plan.</p>
+        </div>
+    </div>
+
+    <!-- Checks Table -->
+    <div class="rounded-2xl border border-white/10 bg-white/5 p-6 shadow-2xl backdrop-blur-xl overflow-hidden">
+        <div class="p-6 border-b border-white/10">
+            <h2 class="text-lg font-semibold text-white">SSL Check History</h2>
+        </div>
+
+        <table class="w-full text-left text-sm text-slate-300">
+            <thead>
+                <tr class="border-b border-white/5">
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Domain</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider hidden md:table-cell">Issuer</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Status</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Days Left</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">SSL Grade</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Checked At</th>
+                    <th class="px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider text-right">Duration</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5">
+                {% for check in checks %}
+                <tr class="hover:bg-white/5 transition-colors">
+                    <td class="px-4 py-4">
+                        <div class="font-mono text-sm text-white">{{ check.hostname }}</div>
+                        {% if check.port != 443 %}
+                        <span class="text-xs text-slate-500">:{{ check.port }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-4 hidden md:table-cell text-sm text-slate-400">
+                        {{ check.issuer }}
+                    </td>
+                    <td class="px-4 py-4">
+                        {% if check.status == 'valid' %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-400">Valid</span>
+                        {% elif check.status == 'expired' %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/20 text-red-400">Expired</span>
+                        {% elif check.status == 'expiring_soon' %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-400">Expiring Soon</span>
+                        {% else %}
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/5 text-slate-400">{{ check.status | title }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-4 text-sm">
+                        {% if check.days_remaining is not none %}
+                        <span class="text-white">{{ check.days_remaining }} days</span>
+                        {% else %}
+                        <span class="text-slate-500">Unknown</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-4">
+                        {% if check.ssl_grade %}
+                        {% set grade_colors = {
+                            'A+': 'from-emerald-500 to-teal-500',
+                            'A': 'from-emerald-500 to-teal-500',
+                            'B+': 'from-blue-500 to-indigo-500',
+                            'B': 'from-blue-500 to-indigo-500',
+                            'C+': 'from-amber-500 to-orange-500',
+                            'C': 'from-amber-500 to-orange-500',
+                            'D': 'from-orange-500 to-red-500',
+                            'F': 'from-red-500 to-red-600'
+                        } %}
+                        <span class="grade-badge bg-gradient-to-r {% if check.ssl_grade in ['A+', 'A'] %}{{ grade_colors[check.ssl_grade] }}{% elif check.ssl_grade in ['B+', 'B'] %}{{ grade_colors[check.ssl_grade] }}{% elif check.ssl_grade in ['C+', 'C'] %}{{ grade_colors[check.ssl_grade] }}{% else %}{{ grade_colors[check.ssl_grade] }}{% endif %}">
+                            {{ check.ssl_grade }}
+                        </span>
+                        {% else %}
+                        <span class="text-slate-500 text-sm">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-4 py-4 text-sm text-slate-400">
+                        {{ check.checked_at.strftime('%b %d, %Y %H:%M') if check.checked_at else '—' }}
+                    </td>
+                    <td class="px-4 py-4 text-sm text-right text-slate-400">
+                        {{ check.duration_ms }}ms
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td class="px-4 py-12 text-center text-slate-400" colspan="7">
+                        <div class="flex flex-col items-center gap-4">
+                            <svg class="h-12 w-12 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <p class="text-white">No check history yet</p>
+                            <p class="text-sm text-slate-500">Add a domain on the Dashboard to start monitoring.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

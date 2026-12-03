@@ -41,6 +41,7 @@ class User(Base):
     full_name = Column(String(255), nullable=True)
     role = Column(String(50), default="member")  # owner, admin, member
     is_active = Column(Boolean, default=True)
+    is_superadmin = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     last_login_at = Column(DateTime, nullable=True)
 

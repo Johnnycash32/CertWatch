@@ -1,19 +1,27 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from contextlib import asynccontextmanager
 import logging
+from pathlib import Path
+from uuid import uuid4
 
 from app.database import sync_engine
 from app.models import Plan, Organization, Entitlement, ApiKey, User, Domain, Alert, PaymentRecord, ProcessedWebhook, AcademicApplication
 from app.security import generate_api_key
-from app.routers import v1, auth
+from app.routers import v1, auth, ui, admin
 from app.api import webhooks, internal
 from app.config import settings
 from app.middleware.rate_limit import RateLimitMiddleware
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# Templates and static files
+BASE_DIR = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 async def seed_database():
@@ -70,6 +78,13 @@ async def seed_database():
             print("INITIAL API KEY (shown once, store it securely):")
             print(full_key)
             print("=" * 60 + "\n")
+
+        # Set superadmin flag for owner email if not already set
+        owner_user = db.query(User).filter(User.email == "johneludini@gmail.com").first()
+        if owner_user and not owner_user.is_superadmin:
+            owner_user.is_superadmin = True
+            db.commit()
+            logger.info("Set is_superadmin=True for owner user: johneludini@gmail.com")
     finally:
         db.close()
 
@@ -80,6 +95,16 @@ async def lifespan(app: FastAPI):
     from app.database import Base
     Base.metadata.create_all(bind=sync_engine)
     logger.info("Database tables created/verified")
+
+    # Add is_superadmin column if it doesn't exist (migration for existing DBs)
+    from app.database import sync_engine as se
+    from sqlalchemy import text
+    try:
+        with se.connect() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_superadmin BOOLEAN DEFAULT FALSE"))
+            conn.commit()
+    except Exception as e:
+        logger.warning(f"Could not add is_superadmin column: {e}")
 
     # Seed database
     await seed_database()
@@ -108,13 +133,105 @@ app.add_middleware(
 
 app.include_router(v1.router, prefix=settings.API_PREFIX)
 app.include_router(auth.router, prefix=settings.API_PREFIX)
+app.include_router(ui.router)  # UI routes
+app.include_router(admin.router)  # Admin routes (no API prefix)
 app.include_router(webhooks.router)  # webhooks have their own prefix
 app.include_router(internal.router)  # internal endpoints
 
+# ------------------------------------------------------------------
+# Standardized API Error Envelope (Spec 7.4)
+# All 400/401/403/404/429 errors return:
+# {
+#   "error": {
+#     "code": "...",
+#     "message": "...",
+#     "details": {...},
+#     "request_id": "..."
+#   }
+# }
+# ------------------------------------------------------------------
+@app.exception_handler(400)
+async def bad_request_handler(request: Request, exc):
+    detail = exc.detail if isinstance(exc.detail, dict) else {"code": "BAD_REQUEST", "message": str(exc.detail)}
+    return JSONResponse(
+        status_code=400,
+        content={
+            "error": {
+                "code": detail.get("code", "BAD_REQUEST"),
+                "message": detail.get("message", "Bad request"),
+                "details": detail.get("details", {}),
+                "request_id": detail.get("request_id", f"req_{uuid4().hex[:12]}"),
+            }
+        },
+    )
 
-@app.get("/")
-def root():
-    return RedirectResponse(url="/docs")
+
+@app.exception_handler(401)
+async def unauthorized_handler(request: Request, exc):
+    detail = exc.detail if isinstance(exc.detail, dict) else {"code": "UNAUTHORIZED", "message": str(exc.detail)}
+    return JSONResponse(
+        status_code=401,
+        content={
+            "error": {
+                "code": detail.get("code", "UNAUTHORIZED"),
+                "message": detail.get("message", "Unauthorized"),
+                "details": detail.get("details", {}),
+                "request_id": detail.get("request_id", f"req_{uuid4().hex[:12]}"),
+            }
+        },
+    )
+
+
+@app.exception_handler(403)
+async def forbidden_handler(request: Request, exc):
+    detail = exc.detail if isinstance(exc.detail, dict) else {"code": "FORBIDDEN", "message": str(exc.detail)}
+    return JSONResponse(
+        status_code=403,
+        content={
+            "error": {
+                "code": detail.get("code", "FORBIDDEN"),
+                "message": detail.get("message", "Forbidden"),
+                "details": detail.get("details", {}),
+                "request_id": detail.get("request_id", f"req_{uuid4().hex[:12]}"),
+            }
+        },
+    )
+
+
+@app.exception_handler(404)
+async def not_found_handler(request: Request, exc):
+    detail = exc.detail if isinstance(exc.detail, dict) else {"code": "NOT_FOUND", "message": str(exc.detail)}
+    return JSONResponse(
+        status_code=404,
+        content={
+            "error": {
+                "code": detail.get("code", "NOT_FOUND"),
+                "message": detail.get("message", "Not found"),
+                "details": detail.get("details", {}),
+                "request_id": detail.get("request_id", f"req_{uuid4().hex[:12]}"),
+            }
+        },
+    )
+
+
+@app.exception_handler(429)
+async def rate_limit_handler(request: Request, exc):
+    detail = exc.detail if isinstance(exc.detail, dict) else {"code": "QUOTA_EXCEEDED", "message": str(exc.detail)}
+    return JSONResponse(
+        status_code=429,
+        content={
+            "error": {
+                "code": detail.get("code", "QUOTA_EXCEEDED"),
+                "message": detail.get("message", "Rate limit exceeded"),
+                "details": detail.get("details", {}),
+                "request_id": detail.get("request_id", f"req_{uuid4().hex[:12]}"),
+            }
+        },
+    )
+
+
+# Mount static files
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 
 @app.get("/health")

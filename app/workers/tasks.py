@@ -3,6 +3,7 @@ Celery tasks for background processing.
 """
 import logging
 from celery import shared_task
+from sqlalchemy import select
 from app.workers.celery_app import celery_app
 
 logger = logging.getLogger(__name__)
@@ -35,14 +36,24 @@ def run_ssl_check_task(self, domain_id: str):
         async def _run():
             async with AsyncSessionLocal() as db:
                 result = await db.execute(
-                    Domain.__table__.select().where(Domain.id == domain_id)
+                    select(Domain).where(Domain.id == domain_id)
                 )
                 domain = result.scalar_one_or_none()
                 if domain:
                     await check_domain(domain, db)
                     await db.commit()
 
-        asyncio.run(_run())
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(_run())
+        finally:
+            try:
+                loop.run_until_complete(loop.shutdown_asyncgens())
+            except Exception:
+                pass
+            loop.close()
+
         logger.info(f"SSL check completed for domain {domain_id}")
     except Exception as exc:
         logger.error(f"Failed to run SSL check for domain {domain_id}: {exc}")
@@ -68,7 +79,16 @@ def cleanup_old_checks_task(days: int = 90):
                 await db.commit()
                 logger.info(f"Cleaned up {result.rowcount} old SSL check records")
 
-        asyncio.run(_run())
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+        try:
+            loop.run_until_complete(_run())
+        finally:
+            try:
+                loop.run_until_complete(loop.shutdown_asyncgens())
+            except Exception:
+                pass
+            loop.close()
     except Exception as exc:
         logger.error(f"Failed to cleanup old checks: {exc}")
         raise

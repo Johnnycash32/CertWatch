@@ -111,6 +111,7 @@ class UserResponse(BaseModel):
     full_name: Optional[str] = None
     role: str
     is_active: bool
+    is_superadmin: bool = False
     created_at: datetime
     last_login_at: Optional[datetime] = None
 

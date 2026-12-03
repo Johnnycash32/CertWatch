@@ -69,12 +69,14 @@ async def register_user(
     await db.flush()
 
     # Create user
+    is_superadmin = email.lower() == "johneludini@gmail.com"
     user = User(
         organization_id=org.id,
         email=email,
         hashed_password=hash_password(password),
         full_name=full_name,
         role="owner",
+        is_superadmin=is_superadmin,
     )
     db.add(user)
     await db.flush()

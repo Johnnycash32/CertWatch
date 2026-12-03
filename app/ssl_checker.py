@@ -207,28 +207,77 @@ def check_ssl(hostname: str, port: int = 443, timeout: float = 10.0) -> Dict[str
                 }
 
                 # TLS info
+                tls_version = ssock.version()
+                cipher = ssock.cipher()
                 result["tls"] = {
-                    "negotiated_version": ssock.version(),
-                    "cipher": ssock.cipher(),
+                    "negotiated_version": tls_version,
+                    "cipher": cipher,
                     "assessment_status": "completed",
                 }
 
-                # Findings
+                # Findings - standardized severity levels per Spec 6.4
                 findings = []
-                if days_remaining <= 7:
-                    findings.append({
-                        "severity": "low",
-                        "title": "Certificate expiring soon",
-                        "evidence": f"Expires in {days_remaining} days",
-                        "remediation": "Renew the certificate before expiry",
-                    })
+
+                # Critical: Certificate expired
                 if days_remaining < 0:
                     findings.append({
-                        "severity": "critical",
-                        "title": "Certificate expired",
+                        "severity": "Critical",
+                        "title": "Certificate Expired",
                         "evidence": f"Expired {-days_remaining} days ago",
                         "remediation": "Renew the certificate immediately",
                     })
+
+                # Critical: Certificate not yet valid
+                if now < not_before:
+                    findings.append({
+                        "severity": "Critical",
+                        "title": "Certificate Not Yet Valid",
+                        "evidence": f"Valid from {not_before.isoformat()}",
+                        "remediation": "Wait until the certificate becomes valid or reissue it",
+                    })
+
+                # High: Hostname mismatch / untrusted chain
+                if not hostname_match:
+                    findings.append({
+                        "severity": "High",
+                        "title": "Hostname Mismatch",
+                        "evidence": f"Certificate does not match {norm_host}",
+                        "remediation": "Reissue certificate with correct SANs",
+                    })
+
+                # Medium: Legacy TLS 1.0/1.1
+                if tls_version in ("TLSv1", "TLSv1.1"):
+                    findings.append({
+                        "severity": "Medium",
+                        "title": "Legacy TLS Version",
+                        "evidence": f"Server supports {tls_version}",
+                        "remediation": "Disable TLS 1.0/1.1 and require TLS 1.2 or higher",
+                    })
+
+                # Low: Expiring soon
+                if days_remaining >= 0 and days_remaining <= 7:
+                    findings.append({
+                        "severity": "Low",
+                        "title": "Certificate Expiring Soon",
+                        "evidence": f"Expires in {days_remaining} day(s)",
+                        "remediation": "Renew the certificate before expiry",
+                    })
+
+                # Info: TLS 1.3 supported
+                if tls_version == "TLSv1.3":
+                    findings.append({
+                        "severity": "Info",
+                        "title": "TLS 1.3 Supported",
+                        "evidence": "Server negotiated TLS 1.3",
+                        "remediation": None,
+                    })
+
+                # Info: Cipher suite details
+                if cipher and len(cipher) >= 2:
+                    cipher_name = cipher[0] if isinstance(cipher, (tuple, list)) else str(cipher)
+                    result["tls"]["cipher_suite"] = cipher_name
+                    result["tls"]["cipher_bits"] = cipher[1] if isinstance(cipher, (tuple, list)) and len(cipher) > 1 else None
+                    result["tls"]["cipher_version"] = cipher[2] if isinstance(cipher, (tuple, list)) and len(cipher) > 2 else None
 
                 result["findings"] = findings
 
@@ -236,6 +285,257 @@ def check_ssl(hostname: str, port: int = 443, timeout: float = 10.0) -> Dict[str
         result["status"] = "tls_error"
         result["error"] = f"TLS handshake failed: {str(e)}"
         result["certificate"]["chain_trusted"] = False
+        # High: Untrusted / TLS error
+        findings = [{
+            "severity": "High",
+            "title": "TLS Handshake Failed",
+            "evidence": str(e),
+            "remediation": "Check server SSL configuration and certificate chain",
+        }]
+        result["findings"] = findings
+    except socket.timeout:
+        result["status"] = "timeout"
+        result["error"] = "Connection timed out"
+    except Exception as e:
+        result["status"] = "connection_error"
+        result["error"] = str(e)
+
+    result["duration_ms"] = int((time.time() - start) * 1000)
+    return result
+
+
+def check_ssl_tls_assessment(hostname: str, port: int = 443, timeout: float = 10.0) -> Dict[str, Any]:
+    """
+    Perform a deep TLS assessment including TLS 1.0/1.1 and cipher suite probing.
+
+    Probes multiple TLS versions to identify legacy protocol support and
+    cipher suite weaknesses per Spec 6.4.
+    """
+    start = time.time()
+    request_id = f"req_{int(start * 1000)}"
+
+    try:
+        norm_host = normalize_hostname(hostname)
+    except ValueError as e:
+        return {
+            "id": None,
+            "domain": hostname,
+            "port": port,
+            "status": "invalid_request",
+            "error": str(e),
+            "request_id": request_id,
+            "duration_ms": int((time.time() - start) * 1000),
+        }
+
+    try:
+        safe_ips = resolve_and_validate(norm_host, port)
+    except ValueError as e:
+        return {
+            "id": None,
+            "domain": norm_host,
+            "port": port,
+            "status": "dns_error",
+            "error": str(e),
+            "request_id": request_id,
+            "duration_ms": int((time.time() - start) * 1000),
+        }
+
+    target_ip = safe_ips[0]
+
+    result = {
+        "id": None,
+        "domain": norm_host,
+        "port": port,
+        "checked_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "status": "unknown",
+        "certificate": {},
+        "tls": {},
+        "findings": [],
+        "request_id": request_id,
+        "resolved_ips": safe_ips,
+    }
+
+    # Probe TLS versions: 1.0, 1.1, 1.2, 1.3
+    tls_versions = [
+        ("TLSv1", ssl.PROTOCOL_TLSv1),
+        ("TLSv1.1", ssl.PROTOCOL_TLSv1_1),
+        ("TLSv1.2", ssl.PROTOCOL_TLSv1_2),
+        ("TLSv1.3", ssl.PROTOCOL_TLS_CLIENT),
+    ]
+
+    supported_versions = []
+    cipher_details = []
+
+    for version_name, protocol in tls_versions:
+        try:
+            ctx = ssl.SSLContext(protocol)
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            with socket.create_connection((target_ip, port), timeout=timeout) as sock:
+                with ctx.wrap_socket(sock, server_hostname=norm_host) as ssock:
+                    negotiated = ssock.version()
+                    cipher = ssock.cipher()
+                    supported_versions.append(negotiated)
+                    if cipher:
+                        cipher_details.append({
+                            "version": negotiated,
+                            "cipher": cipher[0] if isinstance(cipher, (tuple, list)) else str(cipher),
+                            "bits": cipher[1] if isinstance(cipher, (tuple, list)) and len(cipher) > 1 else None,
+                        })
+        except Exception:
+            # Version not supported
+            pass
+
+    # Now do the full check with default context
+    context = ssl.create_default_context()
+    context.check_hostname = True
+    context.verify_mode = ssl.CERT_REQUIRED
+
+    try:
+        with socket.create_connection((target_ip, port), timeout=timeout) as sock:
+            with context.wrap_socket(sock, server_hostname=norm_host) as ssock:
+                cert_der = ssock.getpeercert(binary_form=True)
+                cert = x509.load_der_x509_certificate(cert_der, default_backend())
+
+                subject = cert.subject.rfc4514_string()
+                issuer = cert.issuer.rfc4514_string()
+                not_before = cert.not_valid_before_utc
+                not_after = cert.not_valid_after_utc
+                now = datetime.now(timezone.utc)
+                days_remaining = (not_after - now).days
+
+                sans = []
+                try:
+                    san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName)
+                    sans = san.value.get_values_for_type(x509.DNSName)
+                except Exception:
+                    pass
+
+                fingerprint = cert.fingerprint(cert.signature_hash_algorithm).hex() if cert.signature_hash_algorithm else "unknown"
+
+                if now < not_before:
+                    status = "not_yet_valid"
+                elif now > not_after:
+                    status = "expired"
+                else:
+                    status = "valid"
+
+                result["status"] = status
+                result["certificate"] = {
+                    "subject": subject,
+                    "issuer": issuer,
+                    "not_before": not_before.isoformat().replace("+00:00", "Z"),
+                    "not_after": not_after.isoformat().replace("+00:00", "Z"),
+                    "days_remaining": days_remaining,
+                    "hostname_match": True,
+                    "chain_trusted": True,
+                    "sha256_fingerprint": fingerprint,
+                    "sans": sans,
+                    "serial_number": str(cert.serial_number),
+                    "signature_algorithm": cert.signature_algorithm_oid._name if hasattr(cert.signature_algorithm_oid, "_name") else str(cert.signature_algorithm_oid),
+                }
+
+                negotiated = ssock.version()
+                cipher = ssock.cipher()
+                result["tls"] = {
+                    "negotiated_version": negotiated,
+                    "cipher": cipher,
+                    "supported_versions": supported_versions,
+                    "cipher_details": cipher_details,
+                    "assessment_status": "completed",
+                }
+
+                # Standardized findings per Spec 6.4
+                findings = []
+
+                # Critical: Certificate expired
+                if days_remaining < 0:
+                    findings.append({
+                        "severity": "Critical",
+                        "title": "Certificate Expired",
+                        "evidence": f"Expired {-days_remaining} days ago",
+                        "remediation": "Renew the certificate immediately",
+                    })
+
+                # Critical: Certificate not yet valid
+                if now < not_before:
+                    findings.append({
+                        "severity": "Critical",
+                        "title": "Certificate Not Yet Valid",
+                        "evidence": f"Valid from {not_before.isoformat()}",
+                        "remediation": "Wait until the certificate becomes valid or reissue it",
+                    })
+
+                # High: Legacy TLS 1.0/1.1 support
+                for v in supported_versions:
+                    if v in ("TLSv1", "TLSv1.1"):
+                        findings.append({
+                            "severity": "High",
+                            "title": "Legacy TLS Version Supported",
+                            "evidence": f"Server supports {v}",
+                            "remediation": f"Disable {v} and require TLS 1.2 or higher",
+                        })
+                        break
+
+                # Medium: No TLS 1.3
+                if "TLSv1.3" not in supported_versions:
+                    findings.append({
+                        "severity": "Medium",
+                        "title": "TLS 1.3 Not Supported",
+                        "evidence": "Server does not negotiate TLS 1.3",
+                        "remediation": "Enable TLS 1.3 on the server",
+                    })
+
+                # Low: Expiring soon
+                if days_remaining >= 0 and days_remaining <= 7:
+                    findings.append({
+                        "severity": "Low",
+                        "title": "Certificate Expiring Soon",
+                        "evidence": f"Expires in {days_remaining} day(s)",
+                        "remediation": "Renew the certificate before expiry",
+                    })
+
+                # Info: TLS 1.3 supported
+                if "TLSv1.3" in supported_versions:
+                    findings.append({
+                        "severity": "Info",
+                        "title": "TLS 1.3 Supported",
+                        "evidence": "Server negotiated TLS 1.3",
+                        "remediation": None,
+                    })
+
+                # Info: Weak cipher detection
+                weak_ciphers = ["RC4", "DES", "3DES", "MD5", "SHA1", "EXPORT", "NULL", "anon"]
+                for cd in cipher_details:
+                    cname = (cd.get("cipher") or "").upper()
+                    for wc in weak_ciphers:
+                        if wc in cname:
+                            findings.append({
+                                "severity": "High",
+                                "title": "Weak Cipher Suite",
+                                "evidence": f"{cd['cipher']} ({cd.get('bits', '?')} bits)",
+                                "remediation": f"Disable weak cipher {cd['cipher']}",
+                            })
+                            break
+
+                result["findings"] = findings
+
+    except ssl.SSLError as e:
+        result["status"] = "tls_error"
+        result["error"] = f"TLS handshake failed: {str(e)}"
+        result["certificate"]["chain_trusted"] = False
+        result["tls"] = {
+            "supported_versions": supported_versions,
+            "cipher_details": cipher_details,
+            "assessment_status": "failed",
+        }
+        findings = [{
+            "severity": "High",
+            "title": "TLS Handshake Failed",
+            "evidence": str(e),
+            "remediation": "Check server SSL configuration and certificate chain",
+        }]
+        result["findings"] = findings
     except socket.timeout:
         result["status"] = "timeout"
         result["error"] = "Connection timed out"
