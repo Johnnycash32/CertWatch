@@ -64,6 +64,21 @@ async def landing_page(request: Request):
     return templates.TemplateResponse("index.html", {"request": request})
 
 
+# ------------------------------------------------------------------
+# Auth Pages (UI)
+# ------------------------------------------------------------------
+@router.get("/auth/login", response_class=HTMLResponse)
+async def login_page(request: Request):
+    """Login page."""
+    return templates.TemplateResponse("login.html", {"request": request})
+
+
+@router.get("/auth/register", response_class=HTMLResponse)
+async def register_page(request: Request):
+    """Register page."""
+    return templates.TemplateResponse("register.html", {"request": request})
+
+
 @router.get("/dashboard", response_class=HTMLResponse)
 async def dashboard(request: Request, db: Session = Depends(get_db), org: Organization = Depends(get_current_org)):
     """Dashboard page with stats and domain list."""

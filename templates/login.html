@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Login - CertWatch{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto">
+    <div class="rounded-2xl border border-white/10 bg-white/5 p-8 shadow-2xl backdrop-blur-xl">
+        <div class="mb-6">
+            <a href="/" class="flex items-center gap-2 text-xl font-bold text-white">
+                <svg class="h-7 w-7 bg-gradient-to-br from-emerald-400 to-emerald-600 bg-clip-text text-transparent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+                </svg>
+                CertWatch
+            </a>
+            <h2 class="text-2xl font-bold text-white mt-4 mb-2">Sign in</h2>
+            <p class="text-slate-400">Access your SSL/TLS monitoring dashboard.</p>
+        </div>
+
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Email</label>
+                <input type="email" name="email" placeholder="you@company.com" class="input-field" required>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-300 mb-1">Password</label>
+                <input type="password" name="password" placeholder="••••••••" class="input-field" required>
+            </div>
+            <button type="submit" id="loginBtn" class="w-full btn-primary py-2.5 text-sm">
+                Sign In
+            </button>
+        </form>
+
+        <div id="loginResult" class="mt-4 hidden p-4 rounded-xl"></div>
+
+        <p class="mt-6 text-center text-slate-400 text-sm">
+            Don't have an account?
+            <a href="/auth/register" class="text-emerald-400 hover:text-emerald-300 underline">Create one</a>
+        </p>
+    </div>
+</div>
+
+{% block scripts %}
+<script>
+    document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('loginBtn');
+        const orig = btn.textContent;
+        const result = document.getElementById('loginResult');
+        btn.disabled = true;
+        btn.textContent = 'Signing in...';
+
+        const formData = new FormData(e.target);
+        const payload = {
+            email: formData.get('email'),
+            password: formData.get('password'),
+        };
+
+        try {
+            const res = await fetch('/v1/auth/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                // Store API key (access_token) in localStorage
+                localStorage.setItem('apiKey', data.access_token);
+                result.className = 'mt-4 p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-200';
+                result.textContent = 'Sign in successful! Redirecting...';
+                result.classList.remove('hidden');
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 1000);
+            } else {
+                result.className = 'mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200';
+                result.textContent = data.detail?.message || 'Invalid email or password';
+                result.classList.remove('hidden');
+            }
+        } catch (err) {
+            result.className = 'mt-4 p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-200';
+            result.textContent = 'Network error. Please try again.';
+            result.classList.remove('hidden');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = orig;
+        }
+    });
+</script>
+{% endblock %}
+{% endblock %}
